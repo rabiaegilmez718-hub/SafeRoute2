@@ -1,0 +1,76 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile with personal and security system preferences",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Full name of the user" },
+        "phoneNumber": { "type": "string", "description": "10-digit telephone number" },
+        "age": { "type": "string", "description": "Age of the user" },
+        "bloodType": { "type": "string", "description": "Blood type" },
+        "medicalNotes": { "type": "string", "description": "Medical alerts" },
+        "customSosMessage": { "type": "string", "description": "Customized SOS message template" },
+        "autoSmsToggle": { "type": "boolean", "description": "Whether to auto-send SMS on SOS" },
+        "defaultSosTimer": { "type": "integer", "description": "Siren and signal countdown duration" },
+        "sirenOnSos": { "type": "boolean", "description": "Sound alarm siren on SOS" },
+        "shareBatteryPct": { "type": "boolean", "description": "Whether battery percentage is included" },
+        "privacyMode": { "type": "boolean", "description": "Enhanced GPS signal masking" },
+        "selectedAvatarEmoji": { "type": "string", "description": "Avatar display symbol" },
+        "homeAddress": { "type": "string", "description": "Saved home address" },
+        "workAddress": { "type": "string", "description": "Saved work/office address" },
+        "schoolAddress": { "type": "string", "description": "Saved university/campus address" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name"]
+    },
+    "EmergencyContact": {
+      "title": "EmergencyContact",
+      "description": "Trusted emergency representative details",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Representative full name" },
+        "relation": { "type": "string", "description": "Relationship (e.g., Mom, Dad)" },
+        "phone": { "type": "string", "description": "Telephone number" },
+        "status": { "type": "string", "description": "Activation feedback status" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "phone"]
+    },
+    "CustomRoute": {
+      "title": "CustomRoute",
+      "description": "Interactive transit safe line",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier duplicate" },
+        "name": { "type": "string", "description": "Route name/label" },
+        "desc": { "type": "string", "description": "Brief safety description" },
+        "time": { "type": "string", "description": "Estimated travel duration" },
+        "distance": { "type": "string", "description": "Length of trail" },
+        "icon": { "type": "string", "description": "Display glyph name" },
+        "color": { "type": "string", "description": "Color theme tag" },
+        "illuminationScore": { "type": "number", "description": "Lighting assessment rating" },
+        "crowdScore": { "type": "number", "description": "Pedestrian presence rating" },
+        "lightFrequencies": { "type": "number" },
+        "lightIntensity": { "type": "number" },
+        "isBookmarked": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "id"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User specific personal profiles"
+    },
+    "/users/{userId}/contacts/{contactId}": {
+      "schema": "EmergencyContact",
+      "description": "Emergency list of trusted contacts"
+    },
+    "/users/{userId}/routes/{routeId}": {
+      "schema": "CustomRoute",
+      "description": "Saved custom navigation safe corridors"
+    }
+  }
+}

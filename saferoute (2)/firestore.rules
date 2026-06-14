@@ -1,0 +1,114 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny Catch-All)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reuseable global helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Helper to validate User Profile
+    function isValidUserProfile(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 128
+        && (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 32))
+        && (!('age' in data) || (data.age is string && data.age.size() <= 5))
+        && (!('bloodType' in data) || (data.bloodType is string && data.bloodType.size() <= 16))
+        && (!('medicalNotes' in data) || (data.medicalNotes is string && data.medicalNotes.size() <= 1000))
+        && (!('customSosMessage' in data) || (data.customSosMessage is string && data.customSosMessage.size() <= 1000))
+        && (!('autoSmsToggle' in data) || data.autoSmsToggle is bool)
+        && (!('defaultSosTimer' in data) || data.defaultSosTimer is int)
+        && (!('sirenOnSos' in data) || data.sirenOnSos is bool)
+        && (!('shareBatteryPct' in data) || data.shareBatteryPct is bool)
+        && (!('privacyMode' in data) || data.privacyMode is bool)
+        && (!('selectedAvatarEmoji' in data) || (data.selectedAvatarEmoji is string && data.selectedAvatarEmoji.size() <= 8))
+        && (!('homeAddress' in data) || (data.homeAddress is string && data.homeAddress.size() <= 256))
+        && (!('workAddress' in data) || (data.workAddress is string && data.workAddress.size() <= 256))
+        && (!('schoolAddress' in data) || (data.schoolAddress is string && data.schoolAddress.size() <= 256))
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64))
+        && (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64));
+    }
+
+    // Helper to validate Emergency Contact
+    function isValidContact(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 128
+        && data.phone is string && data.phone.size() > 0 && data.phone.size() <= 32
+        && (!('relation' in data) || (data.relation is string && data.relation.size() <= 64))
+        && (!('status' in data) || (data.status is string && data.status.size() <= 64))
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64))
+        && (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64));
+    }
+
+    // Helper to validate Custom Route
+    function isValidRoute(data) {
+      return data.id is string && data.id.size() > 0 && data.id.size() <= 128
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 128
+        && (!('desc' in data) || (data.desc is string && data.desc.size() <= 512))
+        && (!('time' in data) || (data.time is string && data.time.size() <= 64))
+        && (!('distance' in data) || (data.distance is string && data.distance.size() <= 64))
+        && (!('icon' in data) || (data.icon is string && data.icon.size() <= 64))
+        && (!('color' in data) || (data.color is string && data.color.size() <= 32))
+        && (!('illuminationScore' in data) || data.illuminationScore is number)
+        && (!('crowdScore' in data) || data.crowdScore is number)
+        && (!('isBookmarked' in data) || data.isBookmarked is bool)
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64))
+        && (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64));
+    }
+
+    // User collection rules
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(userId) && isValidUserProfile(incoming());
+      allow update: if isOwner(userId) && isValidUserProfile(incoming()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'phoneNumber', 'age', 'bloodType', 'medicalNotes', 'customSosMessage',
+          'autoSmsToggle', 'defaultSosTimer', 'sirenOnSos', 'shareBatteryPct', 'privacyMode',
+          'selectedAvatarEmoji', 'homeAddress', 'workAddress', 'schoolAddress', 'updatedAt'
+        ])
+      );
+      allow delete: if isOwner(userId);
+
+      // Subcollection for emergency contacts
+      match /contacts/{contactId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(contactId) && isValidContact(incoming());
+        allow update: if isOwner(userId) && isValidContact(incoming()) && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'relation', 'status', 'updatedAt'])
+        );
+        allow delete: if isOwner(userId);
+      }
+
+      // Subcollection for custom routes
+      match /routes/{routeId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(routeId) && isValidRoute(incoming());
+        allow update: if isOwner(userId) && isValidRoute(incoming()) && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'desc', 'time', 'distance', 'icon', 'color', 'illuminationScore', 'crowdScore', 'isBookmarked', 'updatedAt'
+          ])
+        );
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}
